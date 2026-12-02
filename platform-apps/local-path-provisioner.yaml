@@ -7,7 +7,7 @@ spec:
   project: infra
   sources:
     - repoURL: https://github.com/rancher/local-path-provisioner.git
-      targetRevision: v0.0.37   # pin to a specific release tag
+      targetRevision: v0.0.38   # pin to a specific release tag
       path: deploy/chart/local-path-provisioner
       helm:
         valueFiles:
