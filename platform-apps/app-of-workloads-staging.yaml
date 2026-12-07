@@ -1,0 +1,52 @@
+# Staging copies of the workload apps. Every folder workload-apps-staging/<app> becomes the Application
+# <app>-staging in namespace <app>-staging, rendering the chart from workload-apps/<app> with these values on top:
+#   workload-apps/<app>/values.yaml            prod defaults
+#   workload-apps-staging/<app>/values.yaml    staging overrides (hostnames, scheduler off, ...)
+#   workload-apps-staging/<app>/image.yaml     image tag, written ONLY by Kargo (Stage "staging" in
+#                                              Project morning-times-release, kargo-resources/morning-times)
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workload-apps-staging
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/98pontan/rke2-gitops.git
+        revision: HEAD
+        directories:
+          - path: workload-apps-staging/*
+  template:
+    metadata:
+      name: '{{.path.basename}}-staging'
+      annotations:
+        # Lets the Kargo Stage sync this Application and track its health (argocd-update step)
+        kargo.akuity.io/authorized-stage: morning-times-release:staging
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: apps
+      sources:
+        - repoURL: https://github.com/98pontan/rke2-gitops.git
+          targetRevision: HEAD
+          path: 'workload-apps/{{.path.basename}}'
+          helm:
+            releaseName: '{{.path.basename}}'
+            valueFiles:
+              - values.yaml
+              - '$values/{{.path.path}}/values.yaml'
+              - '$values/{{.path.path}}/image.yaml'
+        - repoURL: https://github.com/98pontan/rke2-gitops.git
+          targetRevision: HEAD
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.path.basename}}-staging'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

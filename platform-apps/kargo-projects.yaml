@@ -1,0 +1,35 @@
+# Kargo Projects (Warehouses, Stages, credentials). One folder per Project in kargo-resources/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kargo-morning-times
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  source:
+    repoURL: https://github.com/98pontan/rke2-gitops.git
+    targetRevision: main
+    path: kargo-resources/morning-times
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: morning-times-release
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Argo CD creates the namespace with this label so the Kargo Project adopts it
+    managedNamespaceMetadata:
+      labels:
+        kargo.akuity.io/project: "true"
+    syncOptions:
+      - CreateNamespace=true
+      # Kargo and Argo Rollouts CRDs come from their own apps
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

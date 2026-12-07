@@ -1,0 +1,12 @@
+# Staging overrides for morning-times in namespace morning-times-staging (platform-apps/app-of-workloads-staging.yaml).
+# Keep settings that must match prod (auth, AI provider, ...) in workload-apps/morning-times/values.yaml;
+# only put what has to differ here.
+
+env:
+  # Never send real emails or run the background jobs from staging
+  APP_SCHEDULER__ENABLED: "false"
+  APP_EMAIL__ENABLED: "false"
+
+# Own database; ESO reads Vault secret/morning-times-staging/config (copy of the prod secret)
+postgres:
+  storage: 1Gi

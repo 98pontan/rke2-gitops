@@ -1,0 +1,5 @@
+# Staging image. Written by Kargo (Project morning-times-release, Stage staging); do not edit by hand.
+# Starts at the image prod ran before Kargo took over.
+image:
+  tag: "sha-2b17637"
+  pullPolicy: IfNotPresent

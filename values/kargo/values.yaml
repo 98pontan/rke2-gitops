@@ -1,0 +1,63 @@
+# Kargo control plane. UI/API at https://kargo.pontus-homelab.space, login with Keycloak.
+
+api:
+  host: kargo.pontus-homelab.space
+  # TLS ends at ingress-nginx (cert-manager / Let's Encrypt), the API pod speaks plain HTTP
+  tls:
+    enabled: false
+    terminatedUpstream: true
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    tls:
+      enabled: true
+      selfSignedCert: false
+      secretName: kargo-api-ingress-cert
+  # Admin account (break-glass, user "admin"). Secret kargo-api is built by ESO from Vault
+  # secret/kargo/api: ADMIN_ACCOUNT_PASSWORD_HASH, ADMIN_ACCOUNT_TOKEN_SIGNING_KEY
+  # (kargo-resources/system/secrets.yaml)
+  secret:
+    name: kargo-api
+  # Projects are managed with GitOps (kargo-resources/), not through the UI
+  secretManagementEnabled: false
+  # Keycloak realm homelab, public client "kargo" (Standard flow + PKCE S256, no client secret)
+  oidc:
+    enabled: true
+    issuerURL: https://keycloak.pontus-homelab.space/auth/realms/homelab
+    clientID: kargo
+    additionalScopes:
+      - groups
+    # Keycloak group "kargo-admins". Both spellings: with "Full group path" on in the
+    # groups mapper, Keycloak sends "/kargo-admins".
+    admins:
+      claims:
+        groups:
+          - kargo-admins
+          - /kargo-admins
+  argocd:
+    urls:
+      "": https://argocd.pontus-homelab.space
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+controller:
+  gitClient:
+    name: Kargo
+    email: kargo@pontus-homelab.space
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+# Warehouses poll the registry; no inbound webhooks needed
+externalWebhooksServer:
+  enabled: false

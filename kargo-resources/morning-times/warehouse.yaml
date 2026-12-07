@@ -1,0 +1,25 @@
+# Finds released versions: images tagged X.Y.Z, which Forgejo CI pushes for git tags vX.Y.Z.
+# Branch (sha-*, feature-*) and main (latest) builds are ignored. One Freight = one tag of each
+# image; releasing only one app still creates Freight (with the other app's newest version).
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: morning-times
+  namespace: morning-times-release
+spec:
+  interval: 5m0s
+  subscriptions:
+    - image:
+        repoURL: forgejo.pontus-homelab.space/apps/morning-times
+        imageSelectionStrategy: SemVer
+        strictSemvers: true
+        allowTagsRegexes:
+          - '^[0-9]+\.[0-9]+\.[0-9]+$'
+        discoveryLimit: 10
+    - image:
+        repoURL: forgejo.pontus-homelab.space/apps/morning-times-ui
+        imageSelectionStrategy: SemVer
+        strictSemvers: true
+        allowTagsRegexes:
+          - '^[0-9]+\.[0-9]+\.[0-9]+$'
+        discoveryLimit: 10

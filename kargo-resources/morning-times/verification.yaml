@@ -1,0 +1,42 @@
+# Smoke test Kargo runs (as an Argo Rollouts AnalysisRun Job in this namespace) after each
+# promotion: backend /healthz (database + scheduler), the UI page, and the UI's /api proxy to the backend.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: smoke-test
+  namespace: morning-times-release
+spec:
+  args:
+    - name: backend-url
+    - name: ui-url
+  metrics:
+    - name: smoke-test
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 300
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: smoke-test
+                    image: docker.io/curlimages/curl:8.11.1
+                    command: [sh, -euc]
+                    args:
+                      - |
+                        get() { curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "$@"; }
+                        echo "backend /healthz: $(get "$BACKEND_URL/healthz")"
+                        get -o /dev/null "$UI_URL/" && echo "ui /: ok"
+                        echo "ui /api/auth: $(get "$UI_URL/api/auth")"
+                    env:
+                      - name: BACKEND_URL
+                        value: "{{args.backend-url}}"
+                      - name: UI_URL
+                        value: "{{args.ui-url}}"
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 16Mi
+                      limits:
+                        memory: 64Mi

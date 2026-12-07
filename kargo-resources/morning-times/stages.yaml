@@ -1,0 +1,141 @@
+# staging and prod. Both write image tags to rke2-gitops main; Argo CD deploys them.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: staging
+  namespace: morning-times-release
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: morning-times
+      sources:
+        # Straight from the Warehouse
+        direct: true
+  vars:
+    - name: gitRepo
+      value: https://github.com/98pontan/rke2-gitops.git
+    - name: envDir
+      value: workload-apps-staging
+    - name: backendImage
+      value: forgejo.pontus-homelab.space/apps/morning-times
+    - name: uiImage
+      value: forgejo.pontus-homelab.space/apps/morning-times-ui
+  promotionTemplate:
+    spec:
+      steps:
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: main
+                path: ./repo
+        - uses: yaml-update
+          config:
+            path: ./repo/${{ vars.envDir }}/morning-times/image.yaml
+            updates:
+              - key: image.tag
+                value: ${{ imageFrom(vars.backendImage).Tag }}
+        - uses: yaml-update
+          config:
+            path: ./repo/${{ vars.envDir }}/morning-times-ui/image.yaml
+            updates:
+              - key: image.tag
+                value: ${{ imageFrom(vars.uiImage).Tag }}
+        - uses: git-commit
+          config:
+            path: ./repo
+            message: >-
+              Promote morning-times ${{ imageFrom(vars.backendImage).Tag }} and
+              morning-times-ui ${{ imageFrom(vars.uiImage).Tag }} to staging
+        - uses: git-push
+          config:
+            path: ./repo
+            targetBranch: main
+        # Sync now instead of waiting for Argo CD's poll, and make the Stage's health follow these apps
+        - uses: argocd-update
+          config:
+            apps:
+              - name: morning-times-staging
+              - name: morning-times-ui-staging
+  # Runs after every promotion, once the Applications are healthy
+  verification:
+    analysisTemplates:
+      - name: smoke-test
+    args:
+      - name: backend-url
+        value: http://morning-times.morning-times-staging.svc.cluster.local
+      - name: ui-url
+        value: http://morning-times-ui.morning-times-ui-staging.svc.cluster.local
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: morning-times-release
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: morning-times
+      sources:
+        # Only Freight that passed staging's verification and then stayed in staging for 48h.
+        # (Promoting by hand in the UI skips the soak time.)
+        stages:
+          - staging
+        requiredSoakTime: 48h
+  vars:
+    - name: gitRepo
+      value: https://github.com/98pontan/rke2-gitops.git
+    - name: envDir
+      value: workload-apps
+    - name: backendImage
+      value: forgejo.pontus-homelab.space/apps/morning-times
+    - name: uiImage
+      value: forgejo.pontus-homelab.space/apps/morning-times-ui
+  promotionTemplate:
+    spec:
+      steps:
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: main
+                path: ./repo
+        - uses: yaml-update
+          config:
+            path: ./repo/${{ vars.envDir }}/morning-times/image.yaml
+            updates:
+              - key: image.tag
+                value: ${{ imageFrom(vars.backendImage).Tag }}
+        - uses: yaml-update
+          config:
+            path: ./repo/${{ vars.envDir }}/morning-times-ui/image.yaml
+            updates:
+              - key: image.tag
+                value: ${{ imageFrom(vars.uiImage).Tag }}
+        - uses: git-commit
+          config:
+            path: ./repo
+            message: >-
+              Promote morning-times ${{ imageFrom(vars.backendImage).Tag }} and
+              morning-times-ui ${{ imageFrom(vars.uiImage).Tag }} to prod
+        - uses: git-push
+          config:
+            path: ./repo
+            targetBranch: main
+        # Sync now instead of waiting for Argo CD's poll, and make the Stage's health follow these apps
+        - uses: argocd-update
+          config:
+            apps:
+              - name: morning-times
+              - name: morning-times-ui
+  # Runs after every promotion, once the Applications are healthy
+  verification:
+    analysisTemplates:
+      - name: smoke-test
+    args:
+      - name: backend-url
+        value: http://morning-times.morning-times.svc.cluster.local
+      - name: ui-url
+        value: http://morning-times-ui.morning-times-ui.svc.cluster.local

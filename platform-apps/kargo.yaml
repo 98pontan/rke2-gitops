@@ -1,0 +1,38 @@
+# Kargo: promotes released versions of the workload apps through staging -> prod by writing
+# image tags to this repo. Projects (Warehouses, Stages) live in kargo-resources/<project>/,
+# deployed by platform-apps/kargo-projects.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kargo
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  sources:
+    - repoURL: ghcr.io/akuity/kargo-charts
+      chart: kargo
+      targetRevision: 1.12.8
+      helm:
+        releaseName: kargo
+        valueFiles:
+          - $values/values/kargo/values.yaml
+    - repoURL: https://github.com/98pontan/rke2-gitops.git
+      targetRevision: main
+      ref: values
+    # Vault-backed admin secret (kargo-resources/system)
+    - repoURL: https://github.com/98pontan/rke2-gitops.git
+      targetRevision: main
+      path: kargo-resources/system
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kargo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The CRDs are too large for client-side apply
+      - ServerSideApply=true

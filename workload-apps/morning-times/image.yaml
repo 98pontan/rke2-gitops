@@ -1,6 +1,5 @@
-# Prod image. Written by the release-to-main Argo workflow; do not edit by hand.
-# Roll back by reverting the commit that changed this file.
-# rc-0.1.0 @ dd3bbae8fc6fed5191722bc9230c4a2266916926 (release-to-main-dv4tm)
+# Prod image. Written by Kargo (Project morning-times-release, Stage prod); do not edit by hand.
+# Roll back by promoting an earlier Freight to prod in the Kargo UI.
 image:
   tag: "sha-dd3bbae"
   pullPolicy: IfNotPresent

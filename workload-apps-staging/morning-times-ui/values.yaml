@@ -1,0 +1,21 @@
+# Staging overrides for morning-times-ui in namespace morning-times-ui-staging (platform-apps/app-of-workloads-staging.yaml).
+
+env:
+  BACKEND_URL: "http://morning-times.morning-times-staging.svc.cluster.local:80"
+
+ingress:
+  hosts:
+    - host: morning-times-staging.pontus-homelab.space
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: morning-times-ui-staging-tls
+      hosts:
+        - morning-times-staging.pontus-homelab.space
+
+# Same blue-green Rollout as prod, but Kargo is the gate here: no manual promote, no preview hostname
+rollout:
+  autoPromotionEnabled: true
+  previewIngress:
+    enabled: false

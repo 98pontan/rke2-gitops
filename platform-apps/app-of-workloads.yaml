@@ -12,6 +12,14 @@ spec:
         revision: HEAD
         directories:
           - path: workload-apps/*
+  # The morning-times apps are promoted by Kargo (Stage "prod" in Project morning-times-release):
+  # let that Stage sync them and track their health (argocd-update step). Other apps are untouched.
+  templatePatch: |
+    {{- if hasPrefix "morning-times" .path.basename }}
+    metadata:
+      annotations:
+        kargo.akuity.io/authorized-stage: morning-times-release:prod
+    {{- end }}
   template:
     metadata:
       name: '{{.path.basename}}'
@@ -24,8 +32,8 @@ spec:
         targetRevision: HEAD
         path: '{{.path.path}}'
         helm:
-          # image.yaml holds the prod image tag, written by the release-to-main workflow
-          # (argo-workflows-resources/workflowtemplate-release.yaml). Apps without one use values.yaml as is.
+          # image.yaml holds the prod image tag, written by Kargo (kargo-resources/<project>).
+          # Apps without one use values.yaml as is.
           valueFiles:
             - values.yaml
             - image.yaml

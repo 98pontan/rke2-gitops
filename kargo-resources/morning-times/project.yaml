@@ -1,0 +1,33 @@
+# Kargo Project for The Morning Times (backend morning-times + morning-times-ui).
+#
+#   git tag v0.1.1 on main (GitHub) -> Forgejo CI pushes images :0.1.1
+#   -> Warehouse "morning-times" creates Freight (newest semver of BOTH images, promoted as a pair)
+#   -> Stage staging  (auto)                 writes workload-apps-staging/<app>/image.yaml, smoke test
+#   -> Stage prod     (auto, after 48h soak) writes workload-apps/<app>/image.yaml, smoke test
+#      (prod morning-times-ui still waits for "Promote" in Argo Rollouts; the backend goes live at once)
+#
+# Dev is not part of this: branch pushes deploy to the *-dev namespaces through Forgejo CI.
+# UI: https://kargo.pontus-homelab.space
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: morning-times-release
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: morning-times-release
+  namespace: morning-times-release
+spec:
+  promotionPolicies:
+    # New Freight goes to staging as soon as the Warehouse finds it
+    - stageSelector:
+        name: staging
+      autoPromotionEnabled: true
+    # Prod takes Freight that passed staging's smoke test and stayed there 48h (stages.yaml).
+    # Set to false to promote prod by hand in the Kargo UI instead.
+    - stageSelector:
+        name: prod
+      autoPromotionEnabled: true
