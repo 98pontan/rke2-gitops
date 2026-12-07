@@ -8,7 +8,7 @@ spec:
   sources:
     - repoURL: https://helm.goharbor.io
       chart: harbor
-      targetRevision: 1.19.4 # Harbor v2.15.4
+      targetRevision: 1.19.5 # Harbor v2.15.4
       helm:
         valueFiles:
           - $values/values/harbor/values.yaml
