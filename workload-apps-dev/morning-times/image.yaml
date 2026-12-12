@@ -1,4 +1,4 @@
 # Written by Forgejo CI on every push to a non-main branch. Do not edit by hand.
-# feature/v0.1.0 @ dd3bbae8fc6fed5191722bc9230c4a2266916926
+# feature/lead-story @ 5128fd8c1d0bf78abd6a1a7191c6ac69bdfaa856
 image:
-  tag: "sha-dd3bbae"
+  tag: "sha-5128fd8"
