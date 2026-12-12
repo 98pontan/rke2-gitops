@@ -1,5 +1,5 @@
 # Staging image. Written by Kargo (Project morning-times-release, Stage staging); do not edit by hand.
 # Starts at the image prod ran before Kargo took over.
 image:
-  tag: "sha-dd3bbae"
+  tag: 0.2.0
   pullPolicy: IfNotPresent
