@@ -34,7 +34,7 @@ image:
   repository: forgejo.pontus-homelab.space/apps/morning-times-ui
   tag: "latest"
   digest: ""
-  # -- Overridden by image.yaml (prod image tag, set by the release-to-main workflow)
+  # -- Overridden by image.yaml (prod image tag, written by Kargo stage prod)
   pullPolicy: Always
 
 # forgejo-registry is copied into every namespace by the Kyverno policy sync-forgejo-registry-secret
