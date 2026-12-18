@@ -13,7 +13,7 @@ spec:
   sources:
     - repoURL: ghcr.io/akuity/kargo-charts
       chart: kargo
-      targetRevision: 1.12.8
+      targetRevision: 1.12.10
       helm:
         releaseName: kargo
         valueFiles:
