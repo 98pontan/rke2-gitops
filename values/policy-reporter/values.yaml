@@ -44,7 +44,7 @@ ui:
           - policy-reporter.pontus-homelab.space
 
   # Keycloak realm homelab, confidential client "policy-reporter". clientSecret comes from Secret
-  # policy-reporter-oidc (policy-reporter-resources/secrets.yaml, Vault secret/policy-reporter/oidc).
+  # policy-reporter-oidc (kyverno-policies/eso/external-secret.yaml, Vault secret/policy-reporter/oidc).
   # Any user of the realm can log in (read-only dashboard).
   openIDConnect:
     enabled: true
