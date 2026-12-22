@@ -1,0 +1,58 @@
+# Policy Reporter core (collects PolicyReports) + UI + Kyverno plugin (policy details in the UI).
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+plugin:
+  kyverno:
+    enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+
+ui:
+  enabled: true
+  name: RKE2 homelab
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    hosts:
+      - host: policy-reporter.pontus-homelab.space
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: policy-reporter-ui-tls
+        hosts:
+          - policy-reporter.pontus-homelab.space
+
+  # Keycloak realm homelab, confidential client "policy-reporter". clientSecret comes from Secret
+  # policy-reporter-oidc (policy-reporter-resources/secrets.yaml, Vault secret/policy-reporter/oidc).
+  # Any user of the realm can log in (read-only dashboard).
+  openIDConnect:
+    enabled: true
+    discoveryUrl: https://keycloak.pontus-homelab.space/auth/realms/homelab
+    clientId: policy-reporter
+    callbackUrl: https://policy-reporter.pontus-homelab.space/callback
+    secretRef: policy-reporter-oidc
+    scopes:
+      - openid
+      - profile
+      - email

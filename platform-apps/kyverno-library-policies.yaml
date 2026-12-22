@@ -1,0 +1,82 @@
+# Policies from the Kyverno policy library (github.com/kyverno/policies), read from the Forgejo pull
+# mirror mirrors/kyverno-policies over in-cluster SSH (Argo CD credential template "forgejo-ssh",
+# see rke2-RaspberryPI setup_argocd + setup_forgejo_mirror_repos).
+#
+# All in AUDIT: violations are only reported (PolicyReports, policy-reporter UI), nothing is blocked.
+#   - Pod Security Standards baseline + restricted (ValidatingPolicy, Kyverno >= 1.19.1)
+#   - Argo CD: Applications must not use the "default" project
+#
+# PSS skips the privileged infra namespaces below (matchConstraints.namespaceSelector). They run
+# node agents that need host access by design. Found with a scan of running pods (2026-12-22):
+#   kube-system       RKE2 core, Cilium, ingress-nginx (privileged, hostNetwork, hostPath, caps)
+#   longhorn-system   storage manager/CSI (privileged, hostPath, SYS_ADMIN)
+#   monitoring        node-exporter (hostNetwork, hostPID, hostPath, hostPort)
+#   cattle-system     Rancher agents (hostPath)
+#   devops-ci         Forgejo runner, docker-in-docker (privileged). Forgejo itself is skipped too.
+#   tailscale         Tailscale proxies (privileged)
+#   local-path-storage  helper pods mount hostPath when provisioning
+#   kube-node-lease, kube-public, kyverno   system namespaces
+# To exempt a single workload instead of a namespace, use a PolicyException (see
+# pod-security-vpol/EXCEPTIONS.md in the mirror).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno-library-policies
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  sources:
+    # Pod Security Standards: baseline
+    - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
+      targetRevision: main
+      path: pod-security-vpol/baseline
+      kustomize: &pss-audit
+        patches:
+          - target:
+              group: policies.kyverno.io
+              kind: ValidatingPolicy
+            patch: |-
+              # Stay in Audit even if upstream changes its default
+              - op: replace
+                path: /spec/validationActions
+                value: [Audit]
+              - op: add
+                path: /spec/matchConstraints/namespaceSelector
+                value:
+                  matchExpressions:
+                    - key: kubernetes.io/metadata.name
+                      operator: NotIn
+                      values:
+                        - kube-system
+                        - kube-node-lease
+                        - kube-public
+                        - kyverno
+                        - longhorn-system
+                        - monitoring
+                        - cattle-system
+                        - devops-ci
+                        - tailscale
+                        - local-path-storage
+    # Pod Security Standards: restricted (adds to baseline: non-root, no privilege escalation,
+    # seccomp, dropped capabilities, volume types)
+    - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
+      targetRevision: main
+      path: pod-security-vpol/restricted
+      kustomize: *pss-audit
+    # Argo CD: deny the default project (upstream ships it as Audit; plain files, so no patch)
+    - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
+      targetRevision: main
+      path: argo-vpol/application-prevent-default-project
+      directory:
+        include: application-prevent-default-project.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
