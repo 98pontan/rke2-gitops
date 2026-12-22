@@ -22,12 +22,15 @@ strategy:
 # for scaleDownDelaySeconds so a rollback (kubectl argo rollouts undo) is instant.
 rollout:
   enabled: true
-  # -- false: wait for "Promote" in the Rollouts dashboard (https://argo-rollouts.pontus-homelab.space)
-  autoPromotionEnabled: false
+  # -- true: switch to the new version as soon as it is ready. The release gate is Kargo
+  # (staging smoke test + 48h soak); roll back by promoting an earlier Freight in Kargo.
+  # false: wait for "Promote" in the Rollouts dashboard (https://argo-rollouts.pontus-homelab.space)
+  autoPromotionEnabled: true
   scaleDownDelaySeconds: 60
-  # -- Reach the new version before promoting it
+  # -- Reach the new version before promoting it (only useful with autoPromotionEnabled: false;
+  # staging is the place to look at a new version now)
   previewIngress:
-    enabled: true
+    enabled: false
     host: morning-times-preview.pontus-homelab.space
 
 image:

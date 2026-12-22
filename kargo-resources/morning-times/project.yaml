@@ -4,7 +4,7 @@
 #   -> Warehouse "morning-times" creates Freight (newest semver of BOTH images, promoted as a pair)
 #   -> Stage staging  (auto)                 writes workload-apps-staging/<app>/image.yaml, smoke test
 #   -> Stage prod     (auto, after 48h soak) writes workload-apps/<app>/image.yaml, smoke test
-#      (prod morning-times-ui still waits for "Promote" in Argo Rollouts; the backend goes live at once)
+#      (both apps go live at once; the UI's blue-green Rollout switches over without a manual Promote)
 #
 # Dev is not part of this: branch pushes deploy to the *-dev namespaces through Forgejo CI.
 # UI: https://kargo.pontus-homelab.space
