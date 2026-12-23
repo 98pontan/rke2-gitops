@@ -1,5 +1,21 @@
 # Kargo control plane. UI/API at https://kargo.pontus-homelab.space, login with Keycloak.
 
+# Pod Security Standards "restricted" for every Kargo component (api, controller, management
+# controller, webhooks server, garbage collector). The chart only has a container-level
+# securityContext; global is the default for all of them. The image already runs as
+# nonroot (65532). readOnlyRootFilesystem is not set: PSS does not require it, and not every
+# component mounts a writable /tmp.
+global:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+    seccompProfile:
+      type: RuntimeDefault
+
 api:
   host: kargo.pontus-homelab.space
   # TLS ends at ingress-nginx (cert-manager / Let's Encrypt), the API pod speaks plain HTTP

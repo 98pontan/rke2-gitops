@@ -19,9 +19,21 @@ spec:
             template:
               spec:
                 restartPolicy: Never
+                # Pod Security Standards "restricted" (curlimages/curl runs as curl_user, uid 100)
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 100
+                  runAsGroup: 101
+                  seccompProfile:
+                    type: RuntimeDefault
                 containers:
                   - name: smoke-test
                     image: docker.io/curlimages/curl:8.11.1
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                        drop: ["ALL"]
                     command: [sh, -euc]
                     args:
                       - |
