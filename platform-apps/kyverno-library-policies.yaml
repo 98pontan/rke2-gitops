@@ -62,12 +62,12 @@ spec:
     # Pod Security Standards: restricted (adds to baseline: non-root, no privilege escalation,
     # seccomp, dropped capabilities, volume types)
     - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
-      targetRevision: main
+      targetRevision:  release-1.20
       path: pod-security-vpol/restricted
       kustomize: *pss-audit
     # Argo CD: deny the default project (upstream ships it as Audit; plain files, so no patch)
     - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
-      targetRevision: main
+      targetRevision: release-1.20
       path: argo-vpol/application-prevent-default-project
       directory:
         include: application-prevent-default-project.yaml
