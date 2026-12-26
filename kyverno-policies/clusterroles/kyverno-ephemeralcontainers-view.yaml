@@ -1,0 +1,16 @@
+# Kyverno's PSS ValidatingPolicies also match pods/ephemeralcontainers. Before reporting on a policy,
+# the reports controller checks that it can get/list/watch every matched resource, and it asks for
+# "pods/ephemeralcontainers" as one literal resource name. Without a rule naming it exactly, the
+# policies stay "RBACPermissionsGranted: False / not ready for reporting".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:ephemeralcontainers:view
+  labels:
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+    rbac.kyverno.io/aggregate-to-background-controller: "true"
+rules:
+  - apiGroups: [""]
+    resources: ["pods/ephemeralcontainers"]
+    verbs: ["get", "list", "watch"]

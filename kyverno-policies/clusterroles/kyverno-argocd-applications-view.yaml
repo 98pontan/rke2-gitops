@@ -1,0 +1,13 @@
+# The Argo CD policy (argo-vpol/application-prevent-default-project) validates Applications.
+# The reports controller needs read access to them to run background scans and write
+# PolicyReports; without it the policy stays "RBACPermissionsGranted: False".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:argocd-applications:view
+  labels:
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    verbs: ["get", "list", "watch"]
