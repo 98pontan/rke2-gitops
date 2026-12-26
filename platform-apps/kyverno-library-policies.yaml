@@ -16,6 +16,9 @@
 #   tailscale         Tailscale proxies (privileged)
 #   local-path-storage  helper pods mount hostPath when provisioning
 #   kube-node-lease, kube-public, kyverno   system namespaces
+#   cattle-fleet-*    Rancher Fleet controller/agent (upstream-managed). Label selectors have no
+#                     wildcards, so each cattle-fleet-* namespace is listed explicitly.
+#   renovate          Renovate CronJob
 # To exempt a single workload instead of a namespace, use a PolicyException (see
 # pod-security-vpol/EXCEPTIONS.md in the mirror).
 apiVersion: argoproj.io/v1alpha1
@@ -59,6 +62,10 @@ spec:
                         - devops-ci
                         - tailscale
                         - local-path-storage
+                        - cattle-fleet-system
+                        - cattle-fleet-local-system
+                        - cattle-fleet-clusters-system
+                        - renovate
     # Pod Security Standards: restricted (adds to baseline: non-root, no privilege escalation,
     # seccomp, dropped capabilities, volume types)
     - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git

@@ -1,7 +1,38 @@
 # values.yaml for HashiCorp Vault Helm chart
 # 3-node bare-metal RKE2 cluster, HA via integrated storage (Raft)
 
+# Restricted Pod Security Standard. A non-empty securityContext replaces the chart's
+# defaults completely, so the defaults (uid 100, gid 1000, fsGroup 1000) are repeated here.
+# Vault runs without IPC_LOCK already (non-root, no file caps), so dropping ALL changes nothing.
+injector:
+  securityContext:
+    pod:
+      runAsNonRoot: true
+      runAsUser: 100
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+
 server:
+  statefulSet:
+    securityContext:
+      pod:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      container:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+
   ha:
     enabled: true
     replicas: 1
