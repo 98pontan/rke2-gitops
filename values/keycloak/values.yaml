@@ -4,6 +4,22 @@ image:
 
 replicas: 1
 
+# Restricted Pod Security Standard. The image runs as uid 1000 (keycloak).
+# readOnlyRootFilesystem is left off: "kc.sh start" (without --optimized)
+# re-augments the build into /opt/keycloak/lib at startup and writes to
+# /opt/keycloak/data.
+podSecurityContext:
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  runAsUser: 1000
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+
 command:
   - "/opt/keycloak/bin/kc.sh"
   - "start"
