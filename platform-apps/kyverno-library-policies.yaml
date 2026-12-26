@@ -2,9 +2,9 @@
 # mirror mirrors/kyverno-policies over in-cluster SSH (Argo CD credential template "forgejo-ssh",
 # see rke2-RaspberryPI setup_argocd + setup_forgejo_mirror_repos).
 #
-# All in AUDIT: violations are only reported (PolicyReports, policy-reporter UI), nothing is blocked.
-#   - Pod Security Standards baseline + restricted (ValidatingPolicy, Kyverno >= 1.19.1)
-#   - Argo CD: Applications must not use the "default" project
+#   - Pod Security Standards baseline: DENY (violating Pods are rejected, and still reported)
+#   - Pod Security Standards restricted: AUDIT (only reported in PolicyReports / policy-reporter UI)
+#   - Argo CD: Applications must not use the "default" project: AUDIT
 #
 # PSS skips the privileged infra namespaces below (matchConstraints.namespaceSelector). They run
 # node agents that need host access by design. Found with a scan of running pods (2026-12-22):
@@ -31,20 +31,18 @@ metadata:
 spec:
   project: infra
   sources:
-    # Pod Security Standards: baseline
+    # Pod Security Standards: baseline -> ENFORCED (Deny + Audit)
     - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
       targetRevision: main
       path: pod-security-vpol/baseline
-      kustomize: &pss-audit
+      kustomize:
         patches:
-          - target:
+          # Skip the privileged infra namespaces (shared with restricted below)
+          - &pss-namespaces
+            target:
               group: policies.kyverno.io
               kind: ValidatingPolicy
             patch: |-
-              # Stay in Audit even if upstream changes its default
-              - op: replace
-                path: /spec/validationActions
-                value: [Audit]
               - op: add
                 path: /spec/matchConstraints/namespaceSelector
                 value:
@@ -66,12 +64,30 @@ spec:
                         - cattle-fleet-local-system
                         - cattle-fleet-clusters-system
                         - renovate
-    # Pod Security Standards: restricted (adds to baseline: non-root, no privilege escalation,
-    # seccomp, dropped capabilities, volume types)
+          # Block violating Pods and keep reporting them. Back to [Audit] to stop enforcing.
+          - target:
+              group: policies.kyverno.io
+              kind: ValidatingPolicy
+            patch: |-
+              - op: replace
+                path: /spec/validationActions
+                value: [Deny, Audit]
+    # Pod Security Standards: restricted -> AUDIT only (adds to baseline: non-root, no privilege
+    # escalation, seccomp, dropped capabilities, volume types)
     - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
       targetRevision:  release-1.20
       path: pod-security-vpol/restricted
-      kustomize: *pss-audit
+      kustomize:
+        patches:
+          - *pss-namespaces
+          # Stay in Audit even if upstream changes its default
+          - target:
+              group: policies.kyverno.io
+              kind: ValidatingPolicy
+            patch: |-
+              - op: replace
+                path: /spec/validationActions
+                value: [Audit]
     # Argo CD: deny the default project (upstream ships it as Audit; plain files, so no patch)
     - repoURL: ssh://git@forgejo-ssh.devops-ci.svc.cluster.local/mirrors/kyverno-policies.git
       targetRevision: release-1.20
