@@ -1,0 +1,30 @@
+# oauth2-proxy: Keycloak login in front of OpenSearch Dashboards (group "logging").
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: logging-oauth2-proxy
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  sources:
+    - repoURL: https://oauth2-proxy.github.io/manifests
+      chart: oauth2-proxy
+      targetRevision: "10.7.4"
+      helm:
+        releaseName: oauth2-proxy
+        valueFiles:
+          - $values/values/oauth2-proxy/values.yaml
+    - repoURL: https://github.com/98pontan/rke2-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: logging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

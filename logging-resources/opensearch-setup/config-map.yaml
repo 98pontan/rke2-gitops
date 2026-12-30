@@ -1,0 +1,98 @@
+# Index settings and retention for OpenSearch, applied by job.yaml after every sync of the
+# opensearch app. Edit here, commit, and Argo CD applies it again.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opensearch-setup
+  namespace: logging
+data:
+  # Single node: no replicas (they could never be placed and would keep the cluster yellow)
+  index-template-default.json: |
+    {
+      "index_patterns": ["*"],
+      "priority": 0,
+      "template": { "settings": { "index.number_of_replicas": 0 } }
+    }
+  # Daily log indices from Fluent Bit: logs-k8s-YYYY.MM.DD, logs-node-YYYY.MM.DD
+  index-template-logs.json: |
+    {
+      "index_patterns": ["logs-*"],
+      "priority": 100,
+      "template": {
+        "settings": {
+          "index.number_of_shards": 1,
+          "index.number_of_replicas": 0,
+          "index.refresh_interval": "10s",
+          "index.mapping.total_fields.limit": 2000
+        },
+        "mappings": {
+          "properties": {
+            "@timestamp": { "type": "date" },
+            "log": { "type": "text" }
+          }
+        }
+      }
+    }
+  # Delete log indices 2 days after they were created. ISM checks about every 5 minutes.
+  ism-policy-logs.json: |
+    {
+      "policy": {
+        "description": "Delete log indices after 2 days",
+        "default_state": "hot",
+        "states": [
+          {
+            "name": "hot",
+            "actions": [],
+            "transitions": [{ "state_name": "delete", "conditions": { "min_index_age": "2d" } }]
+          },
+          {
+            "name": "delete",
+            "actions": [{ "delete": {} }],
+            "transitions": []
+          }
+        ],
+        "ism_template": [{ "index_patterns": ["logs-*"], "priority": 100 }]
+      }
+    }
+  # Applies the files above, then creates the index patterns in Dashboards so Discover works at once
+  setup.sh: |
+    #!/bin/sh
+    set -eu
+    OS=http://opensearch-cluster-master:9200
+    OSD=http://opensearch-dashboards:5601
+    JSON='Content-Type: application/json'
+
+    echo "Waiting for OpenSearch"
+    until curl -fsS "$OS/_cluster/health?wait_for_status=yellow&timeout=10s" >/dev/null; do sleep 5; done
+
+    curl -fsS -XPUT "$OS/_index_template/default-single-node" -H "$JSON" -d @/setup/index-template-default.json; echo
+    curl -fsS -XPUT "$OS/_index_template/logs" -H "$JSON" -d @/setup/index-template-logs.json; echo
+
+    # An existing policy can only be replaced with its current seq_no/primary_term
+    POLICY=$OS/_plugins/_ism/policies/logs-retention
+    existing=$(curl -sS "$POLICY" || true)
+    query=""
+    if echo "$existing" | grep -q '"_seq_no"'; then
+      seq=$(echo "$existing" | sed -n 's/.*"_seq_no":\([0-9]*\).*/\1/p')
+      term=$(echo "$existing" | sed -n 's/.*"_primary_term":\([0-9]*\).*/\1/p')
+      query="?if_seq_no=$seq&if_primary_term=$term"
+    fi
+    curl -fsS -XPUT "$POLICY$query" -H "$JSON" -d @/setup/ism-policy-logs.json; echo
+
+    # Log indices created before the policy existed do not pick it up by themselves
+    curl -sS -XPOST "$OS/_plugins/_ism/add/logs-*" -H "$JSON" -d '{"policy_id":"logs-retention"}'; echo
+
+    echo "Waiting for OpenSearch Dashboards (index patterns)"
+    for i in $(seq 1 60); do
+      if curl -fsS "$OSD/api/status" >/dev/null 2>&1; then
+        for p in logs-k8s logs-node; do
+          curl -sS -XPOST "$OSD/api/saved_objects/index-pattern/$p?overwrite=true" \
+            -H "$JSON" -H 'osd-xsrf: true' \
+            -d "{\"attributes\":{\"title\":\"$p-*\",\"timeFieldName\":\"@timestamp\"}}" >/dev/null
+          echo "index pattern $p-*"
+        done
+        exit 0
+      fi
+      sleep 5
+    done
+    echo "OpenSearch Dashboards not reachable; index patterns skipped (create them in Discover)"

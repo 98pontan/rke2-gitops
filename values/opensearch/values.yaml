@@ -1,0 +1,63 @@
+# OpenSearch, single node, for the last 2 days of cluster logs (written by Fluent Bit).
+# Retention and index settings: logging-resources/opensearch-setup (ISM policy, index templates).
+#
+# The security plugin is OFF: no TLS/users inside the cluster. Access control instead:
+#   - API (9200) only reachable from pods in the logging namespace (logging-resources/network-policy.yaml)
+#   - humans use OpenSearch Dashboards behind oauth2-proxy (Keycloak login, group "logging")
+clusterName: opensearch-cluster
+singleNode: true
+replicas: 1
+
+# Needs vm.max_map_count >= 262144 on the node: set by Ansible (rke2-RaspberryPI role
+# opensearch_prereqs), so no privileged sysctl init container here.
+sysctlInit:
+  enabled: false
+
+opensearchJavaOpts: "-Xms2g -Xmx2g"
+resources:
+  requests:
+    cpu: 250m
+    memory: 3Gi
+  limits:
+    memory: 4Gi
+
+config:
+  opensearch.yml: |
+    cluster.name: opensearch-cluster
+    network.host: 0.0.0.0
+    plugins.security.disabled: true
+    # Stop writing before the 30Gi volume is full (defaults are the same; kept here to be explicit)
+    cluster.routing.allocation.disk.watermark.low: 85%
+    cluster.routing.allocation.disk.watermark.high: 90%
+    cluster.routing.allocation.disk.watermark.flood_stage: 95%
+
+extraEnvs:
+  - name: DISABLE_SECURITY_PLUGIN
+    value: "true"
+  - name: DISABLE_INSTALL_DEMO_CONFIG
+    value: "true"
+
+securityConfig:
+  enabled: false
+
+persistence:
+  enabled: true
+  storageClass: longhorn-single-replica
+  size: 30Gi
+  # fsGroup below makes the volume writable; no root init container needed
+  enableInitChown: false
+
+podSecurityContext:
+  fsGroup: 1000
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  runAsNonRoot: true
+  runAsUser: 1000

@@ -1,0 +1,27 @@
+# Logging glue (logging-resources/, top level only): Vault secret for oauth2-proxy (ESO),
+# NetworkPolicies for OpenSearch/Loki, Loki data source for Grafana.
+# logging-resources/opensearch-setup/ belongs to the opensearch app.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: logging-resources
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  source:
+    repoURL: https://github.com/98pontan/rke2-gitops.git
+    path: logging-resources/
+    targetRevision: main
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: logging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

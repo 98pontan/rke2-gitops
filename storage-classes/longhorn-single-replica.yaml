@@ -1,0 +1,18 @@
+# Longhorn volume with ONE replica, kept on the node that runs the pod (best-effort locality).
+# For data that is cheap to lose or rebuild (logs, caches): half the disk and write cost of the
+# default "longhorn" class (2 replicas), but no copy on another node if a disk or node dies.
+# Not pinned to a node (unlike longhorn-harbor, which only uses nodes tagged "harbor").
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-single-replica
+provisioner: driver.longhorn.io
+parameters:
+  numberOfReplicas: "1"
+  dataLocality: best-effort
+  staleReplicaTimeout: "30"
+  fsType: ext4
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+# Create the volume where the pod is scheduled, so the single replica is local to it
+volumeBindingMode: WaitForFirstConsumer

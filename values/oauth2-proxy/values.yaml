@@ -1,0 +1,56 @@
+# oauth2-proxy in front of OpenSearch Dashboards: Keycloak login (realm homelab), only members of
+# the Keycloak group "logging" get in. ingress-nginx asks it on every request (auth-url, see
+# values/opensearch-dashboards/values.yaml); it serves /oauth2/* on the same host itself.
+#
+# Keycloak client "opensearch-dashboards" (confidential, redirect URI
+# https://opensearch.pontus-homelab.space/oauth2/callback, mappers: groups + audience), group
+# "logging" and the Vault secret logging/oauth2-proxy are created by hand
+# (see logging-resources/external-secret.yaml).
+config:
+  # Secret "oauth2-proxy" (keys client-id, client-secret, cookie-secret) is rendered by ESO
+  # from Vault: logging-resources/external-secret-oauth2-proxy.yaml
+  existingSecret: oauth2-proxy
+  emailDomains: ["*"]
+  # Only used for auth checks from ingress-nginx; Dashboards itself is the upstream there
+  upstreams: ["static://202"]
+
+extraArgs:
+  provider: keycloak-oidc
+  oidc-issuer-url: https://keycloak.pontus-homelab.space/auth/realms/homelab
+  redirect-url: https://opensearch.pontus-homelab.space/oauth2/callback
+  allowed-group: logging
+  code-challenge-method: S256
+  scope: "openid profile email"
+  reverse-proxy: true
+  set-xauthrequest: true
+  skip-provider-button: true
+  cookie-secure: true
+  cookie-samesite: lax
+  whitelist-domain: opensearch.pontus-homelab.space
+
+ingress:
+  enabled: true
+  className: nginx
+  path: /oauth2
+  pathType: Prefix
+  hosts:
+    - opensearch.pontus-homelab.space
+  annotations:
+    # Keycloak tokens with groups make big cookies/headers
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+  tls:
+    # Same certificate as the Dashboards Ingress (cert-manager annotation is on that one)
+    - secretName: opensearch-dashboards-tls
+      hosts:
+        - opensearch.pontus-homelab.space
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault

@@ -19,6 +19,7 @@
 #   cattle-fleet-*    Rancher Fleet controller/agent (upstream-managed). Label selectors have no
 #                     wildcards, so each cattle-fleet-* namespace is listed explicitly.
 #   renovate          Renovate CronJob
+#   logging           Fluent Bit reads node logs (hostPath /var/log)
 # To exempt a single workload instead of a namespace, use a PolicyException (see
 # pod-security-vpol/EXCEPTIONS.md in the mirror).
 apiVersion: argoproj.io/v1alpha1
@@ -64,6 +65,7 @@ spec:
                         - cattle-fleet-local-system
                         - cattle-fleet-clusters-system
                         - renovate
+                        - logging
           # Block violating Pods and keep reporting them. Back to [Audit] to stop enforcing.
           - target:
               group: policies.kyverno.io

@@ -1,0 +1,20 @@
+# Shared StorageClasses that do not belong to one app (storage-classes/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: storage-classes
+  namespace: argocd
+spec:
+  project: infra
+  source:
+    repoURL: https://github.com/98pontan/rke2-gitops.git
+    path: storage-classes/
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      # Never prune: deleting a StorageClass that PVCs use is harmless for them, but a mistake in
+      # this folder should not remove it silently
+      prune: false
+      selfHeal: true
