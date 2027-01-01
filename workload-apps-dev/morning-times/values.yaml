@@ -16,3 +16,7 @@ env:
 # Own database; ESO reads Vault secret/morning-times-dev/config (copy of the prod secret)
 postgres:
   storage: 1Gi
+
+# The Grafana dashboard lives in prod only (it has an environment dropdown)
+dashboard:
+  enabled: false

@@ -1,0 +1,19 @@
+{{- if and .Values.metrics.serviceMonitor.enabled .Values.service.enabled }}
+# Prometheus (kube-prometheus-stack, selects release=prometheus-stack) scrapes the backend's
+# /metrics: emails, briefs, AI requests, important articles. Used by the Grafana dashboard.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "app.fullname" . }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+    release: prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      {{- include "app.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.metrics.serviceMonitor.interval }}
+{{- end }}

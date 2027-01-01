@@ -1,0 +1,18 @@
+{{- if .Values.dashboard.enabled }}
+# Grafana dashboard "Morning Times" (dashboards/morning-times.json): health, visitors, emails,
+# important news, resources and logs for backend + frontend, with a dropdown for prod/staging/dev.
+# The Grafana sidecar loads ConfigMaps labelled grafana_dashboard=1 from every namespace.
+# Only rendered in prod (dev/staging values turn it off) so there is one dashboard, not three.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "app.fullname" . }}-dashboard
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: {{ .Values.dashboard.folder | quote }}
+data:
+  morning-times.json: |-
+{{ .Files.Get "dashboards/morning-times.json" | indent 4 }}
+{{- end }}

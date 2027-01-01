@@ -185,6 +185,18 @@ postgres:
 # ---------------------------------------------------------------------------
 # Service, Ingress, scaling
 # ---------------------------------------------------------------------------
+# -- Prometheus scrapes the backend's /metrics (ServiceMonitor, label release=prometheus-stack)
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+
+# -- Grafana dashboard "Morning Times" (dashboards/morning-times.json). Covers all environments
+# with a dropdown, so dev/staging turn it off.
+dashboard:
+  enabled: true
+  folder: Morning Times
+
 service:
   enabled: true
   type: ClusterIP
