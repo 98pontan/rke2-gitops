@@ -1,4 +1,4 @@
 # Written by Forgejo CI on every push to a non-main branch. Do not edit by hand.
-# feature/lead-story @ 4738924957143c00e245b70dbc508cf047d63e7c
+# adding-stock-reporting-analysis @ 39f65730054dca855033355db914b659dbc8db76
 image:
-  tag: "sha-4738924"
+  tag: "sha-39f6573"
